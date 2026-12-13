@@ -1,260 +1,245 @@
-# AGENTS.md — Engineering Rules for AI Agents
+# AGENTS.md — دستورالعمل‌های مهندسی و قوانین توسعه برای عامل‌های هوش مصنوعی
 
-## 1. Mission and product context
+## ۱. مأموریت و زمینه محصول
 
-You are contributing to a production-minded online **routine-management platform** for individuals and mentors. The system has three primary user roles:
+شما در حال مشارکت در توسعه یک پلتفرم آنلاین و تولیدمحور **مدیریت روتین و عادت‌ها («روتین یار» / Routine Yar)** برای افراد و مربیان هستید. این سامانه دارای سه نقش اصلی کاربری است:
 
-1. **User (regular)** — creates and tracks daily/weekly/monthly routines and habits; checks in; manages subscription; grants or revokes mentor access.
-2. **Mentor** — is discovered and selected by users; views a user's routines and progress **only with that user's explicit, revocable consent**; leaves comments and sends messages.
-3. **Platform Administrator** — manages users, subscription plans, platform-wide configuration, and auditability; accesses the web-only admin panel.
+1. **کاربر عادی (`user`):** روتین‌ها و عادت‌های روزانه/هفتگی/ماهانه و ابزارهای شخصی (چک‌لیست، تقویم، یادداشت) را ایجاد و پیگیری می‌کند، تیک روزانه (`Check-in`) می‌زند، اشتراک خود را مدیریت می‌کند و دسترسی مربی را اعطا یا لغو می‌نماید.
+2. **مربی / منتور (`mentor`):** توسط کاربران انتخاب می‌شود، **فقط با رضایت صریح و قابل‌لغو کاربر** روتین‌ها و پیشرفت او را مشاهده می‌کند، برنامه ارسال می‌کند و با او گفتگو می‌نماید (در عین حال امکانات شخصی کاربر عادی را نیز حفظ می‌کند).
+3. **مدیر سامانه (`admin`):** کاربران، درخواست‌های مربی شدن، محتوا و قالب‌ها، پلن‌های اشتراک، اعلان‌های سراسری و گزارش‌های ممیزی را در پنل وب مدیریت می‌کند.
 
-The product is a behavioral-habit and routine-tracking platform, not merely a to-do list. Correctness of **time and time zone** (daily boundaries, weekly patterns, streaks, reminders), authorization, **consent-based privacy**, **plan-limit enforcement**, and auditability are critical.
+این محصول یک سامانه شکل‌دهی عادت و پیگیری رفتاری است، نه صرفاً یک لیست کار ساده. صحت **زمان و منطقه زمانی** (مرز روز، الگوهای تکرار، زنجیره تداوم، یادآورها)، **احراز هویت و کنترل دسترسی**، **حریم خصوصی مبتنی بر رضایت**، **اعمال محدودیت‌های پلن در سرور** و **ممیزی‌پذیری (Auditability)** اصول حیاتی سامانه هستند.
 
-Your job is to make the smallest correct, maintainable, secure change that satisfies an approved specification. Do not silently expand scope.
+وظیفه شما ایجاد کوچک‌ترین، صحیح‌ترین، امن‌ترین و قابل‌نگهداری‌ترین تغییری است که یک مشخصه تاییدشده را برآورده کند. از گسترش بی‌ضابطه محدوده (Scope Creep) خودداری کنید.
 
-## 2. Source-of-truth hierarchy
+---
 
-When instructions conflict, use this order:
+## ۲. سلسله‌مراتب منابع حقیقت (Source-of-Truth Hierarchy)
 
-1. Explicit user instruction for the current task.
-2. Approved feature `SPEC.md`.
-3. Approved feature `PLAN.md`.
-4. Accepted ADRs in `docs/adr/`.
-5. `docs/SRS.md` and `docs/ARCHITECTURE.md`.
-6. Existing implementation and tests.
-7. Your assumptions.
+در صورت بروز تعارض میان دستورالعمل‌ها، اولویت زیر ملاک عمل است:
 
-Never treat an assumption as an approved requirement. Record unresolved product or technical questions in the feature spec and ask for clarification when the answer changes data integrity, security, user-visible behavior, or scope.
+1. دستور صریح کاربر برای تسک جاری.
+2. سند مشخصات تاییدشده ویژگی (`docs/features/F-###-*/SPEC.md`).
+3. سند برنامه تاییدشده ویژگی (`docs/features/F-###-*/PLAN.md`).
+4. تصمیمات معماری پذیرفته‌شده (`docs/adr/*.md`).
+5. اسناد کلان `docs/SRS.md`، `docs/ARCHITECTURE.md`، `DATABASE-DESIGN.md`، `docs/dashboard-specification.md` و `docs/role-permission-matrix.md`.
+6. پیاده‌سازی و تست‌های موجود در مخزن.
+7. فرضیات شما.
 
-## 3. Mandatory feature intake gate
+هرگز یک فرض را به عنوان نیازمندی تاییدشده در نظر نگیرید. اگر ابهامی بر یکپارچگی داده، امنیت، رفتار قابل‌مشاهده کاربر یا محدوده تاثیر می‌گذارد، پیش از کدنویسی پرسش را ثبت و تایید دریافت کنید.
 
-Before implementing any new feature or material behavior change:
+---
 
-1. Read this file and the relevant architecture, SRS, ADRs, and existing code.
-2. Add the feature to `Task-List.md` with a unique ID (`F-###`), owner/status, dependencies, priority, and links to its documents.
-3. Create a feature folder: `docs/features/F-###-short-name/`.
-4. Create both `SPEC.md` and `PLAN.md` in that folder.
-5. In `SPEC.md`, define problem, actors, scope, non-goals, user journey, requirements, business rules, API/UI behavior, data impact, security/privacy, edge cases, and measurable acceptance criteria.
-6. In `PLAN.md`, list ordered implementation steps, tests to write first, migration/rollback approach, documentation changes, and completion checks.
-7. Identify architectural decisions. If a decision changes system boundaries, data model strategy, consistency, security, deployment, integrations, or a long-lived dependency, create an ADR under `docs/adr/`. If no ADR is needed, state why in the plan.
-8. Obtain human approval of the specification and plan when the work changes product behavior, data contracts, security, or architecture.
-9. Only then begin implementation.
+## ۳. دروازه اجباری پذیرش ویژگی (Mandatory Feature Intake Gate)
 
-Do not create empty placeholder specs merely to bypass this gate. A small bug fix may use a lightweight issue entry, but any behavior change or feature still requires an explicit test and documented expected behavior.
+پیش از پیاده‌سازی هر ویژگی جدید یا تغییر معنادار در رفتار سیستم:
 
-## 4. Required development method: TDD
+1. این فایل و اسناد معماری، SRS، ADRها و کدهای مرتبط را مطالعه کنید.
+2. ویژگی را با شناسه یکتای `F-###`، وضعیت، وابستگی‌ها، اولویت و لینک مستندات در `Task-List.md` ثبت کنید.
+3. پوشه ویژگی را در مسیر `docs/features/F-###-short-name/` ایجاد نمایید.
+4. هر دو فایل `SPEC.md` و `PLAN.md` را در آن پوشه بنویسید.
+5. در `SPEC.md` مسئله، بازیگران، محدوده، موارد خارج از محدوده (Non-goals)، سفر کاربر، نیازمندی‌ها، قوانین کسب‌وکار، رفتار API/UI، اثر داده‌ای، امنیت/حریم خصوصی، حالات مرزی و معیارهای پذیرش قابل آزمون را تعریف کنید.
+6. در `PLAN.md` گام‌های پیاده‌سازی، تست‌هایی که ابتدا باید نوشته شوند، استراتژی Migration/Rollback، تغییرات مستندات و چک‌لیست تکمیل را ثبت کنید.
+7. در صورت تغییر در مرزهای سیستم، استراتژی مدل داده، هم‌زمانی، امنیت، استقرار یا افزودن وابستگی بلندمدت، یک ADR جدید در `docs/adr/` بسازید (یا عدم نیاز به آن را در `PLAN.md` توضیح دهید).
+8. برای تغییراتی که رفتار محصول، قرارداد داده، امنیت یا معماری را تغییر می‌دهند، تایید انسان را بگیرید و سپس کدنویسی را آغاز کنید.
 
-Use Red → Green → Refactor for every behavior change:
+برای دور زدن این مرحله هرگز مشخصات خالی یا صوری ایجاد نکنید. حتی برای رفع باگ‌های کوچک نیز نوشتن تست رگرسیون و ثبت رفتار مورد انتظار الزامی است.
 
-1. **Red:** Write a focused test that expresses the required behavior and fails for the expected reason.
-2. **Green:** Implement the minimum code needed to pass the test.
-3. **Refactor:** Improve structure without changing behavior; keep the tests green.
-4. Add regression tests for discovered defects.
-5. Run the relevant test suite after each meaningful change.
+---
 
-Do not write implementation first and retroactively add superficial tests. Tests must assert observable behavior, not private implementation details.
+## ۴. روش توسعه الزامی: آزمون‌محور (TDD)
 
-### Test layers
+برای هر تغییر رفتاری از چرخه **Red → Green → Refactor** پیروی کنید:
 
-- Unit tests: pure business rules, validation, schedule evaluation, streak computation, plan-limit evaluation, time-zone math.
-- Integration tests: database repositories, transactions, API endpoints, migrations, external adapter contracts.
-- Contract tests: API schemas and integration payloads.
-- End-to-end tests: critical journeys across browser and API (sign-up → create routine → check-in → dashboard; mentor consent grant → mentor view → comment).
-- Security tests: authorization boundaries, object-level access, consent enforcement, plan-limit bypass attempts, input validation, rate limits, and session/token behavior.
-- Time-zone tests: DST transitions, user time-zone change mid-streak, weekly routines across DST, reminder firing across DST.
+1. **Red:** ابتدا یک تست متمرکز بنویسید که رفتار مورد نیاز را بیان کند و به دلیل مورد انتظار شکست بخورد.
+2. **Green:** حداقل کد لازم برای قبولی تست را پیاده‌سازی کنید.
+3. **Refactor:** ساختار کد را بدون تغییر رفتار بهبود دهید و از سبز ماندن تست‌ها مطمئن شوید.
+4. برای خطاهای کشف‌شده، تست رگرسیون اضافه کنید.
+5. پس از هر تغییر معنادار، مجموعه تست‌های مرتبط را اجرا کنید.
 
-SQLite is useful for fast local tests, but it is not a substitute for PostgreSQL integration tests. Do not claim production-grade time-zone or concurrency correctness based only on SQLite test results.
+### لایه‌های آزمون الزامی
+- **تست واحد:** قوانین خالص کسب‌وکار، اعتبارسنجی، محاسبه زمان‌بندی و زنجیره، ارزیابی محدودیت پلن و ریاضیات منطقه زمانی.
+- **تست یکپارچه:** مخازن دیتابیس، تراکنش‌ها، اندپوینت‌های API، اسکریپت‌های مهاجرت و قرارداد آداپتورها.
+- **تست قرارداد (Contract):** اسکیماهای ورودی/خروجی API و Payload یکپارچه‌سازی‌ها.
+- **تست سرتاسری (E2E):** مسیرهای بحرانی در مرورگر و API با Playwright.
+- **تست امنیتی:** مرزهای مجوزدهی (RBAC)، کنترل دسترسی در سطح شیء (IDOR)، اعمال رضایت منتور، تلاش برای دور زدن سقف پلن، نرخ‌محدودسازی و چرخش توکن.
+- **تست منطقه زمانی:** گذارهای DST، تغییر منطقه زمانی کاربر در میانه زنجیره، روتین‌های هفتگی در طول DST و زمان‌بندی یادآورها.
 
-## 5. Architecture principles
+> **تاکید مهم:** SQLite برای تست‌های سریع محلی مناسب است، اما جایگزین تست‌های یکپارچه **PostgreSQL** نیست. هرگز صحت هم‌زمانی یا منطقه زمانی محیط تولید را صرفاً بر اساس نتایج SQLite ادعا نکنید.
 
-- Start with a **modular monolith** and explicit domain boundaries (Identity, Routine, Check-in, Mentor, Subscription, Admin).
-- Keep business rules out of FastAPI route handlers and Vue components.
-- Separate API, application/use-case, domain, and infrastructure concerns.
-- Depend on interfaces/ports in application logic; isolate database, email, push-notification, and payment vendors behind adapters.
-- Use dependency injection at module boundaries.
-- Prefer boring, proven technology over novelty.
-- Avoid premature microservices, event sourcing, CQRS, distributed locks, and unnecessary abstractions.
-- Make important side effects explicit and observable (e.g., audit log for consent changes).
-- Use UTC for persisted instants; preserve IANA timezone identifiers for users and for interpreting routine schedules and daily boundaries.
-- Never assume a local wall-clock date uniquely identifies a day across time zones.
-- A user's "local day" for a check-in is determined by their **stored IANA time zone at the time of check-in**, not by the server's time zone.
+---
 
-## 6. Backend rules
+## ۵. اصول معماری (Architecture Principles)
 
-- Use Python type hints throughout production code.
-- Use FastAPI routers only for HTTP concerns: parsing, authentication context, response mapping, and status codes.
-- Put use cases in application services and invariants in domain logic.
-- Use Pydantic request/response schemas; never expose ORM objects directly.
-- Use SQLAlchemy 2.x typed mappings and explicit transaction boundaries.
-- Use Alembic for every schema change. Never rely on `create_all()` in production.
-- Keep database sessions request-scoped and close them reliably.
-- Do not perform network calls while holding a database transaction or row lock.
-- Use stable error codes and a consistent error response envelope.
-- Validate ownership, role, and **consent** server-side on every protected operation.
-- Use pagination for potentially unbounded collections.
-- Use idempotency keys for check-in creation and other retry-sensitive commands.
-- Do not log passwords, access tokens, private routine notes, mentor messages, or unnecessary personal data.
+- معماری را با یک **تک‌پارچه ماژولار (Modular Monolith)** و مرزهای دامنه صریح (Identity، Routine، Check-in، Mentor، Subscription، Admin) پیش ببرید.
+- قوانین کسب‌وکار را بیرون از کنترلرهای FastAPI و کامپوننت‌های Vue نگه دارید.
+- لایه‌های API، کاربرد/سرویس (Application)، دامنه (Domain) و زیرساخت (Infrastructure) را از هم جدا نگه دارید.
+- منطق برنامه باید به واسط‌ها/پورت‌ها وابسته باشد و جزئیات دیتابیس، ایمیل، پوش‌نوتیفیکیشن و درگاه پرداخت پشت آداپتورها ایزوله شوند.
+- از تزریق وابستگی در مرز ماژول‌ها استفاده کنید و فناوری‌های پایدار و آزموده‌شده را بر پیچیدگی‌های زودرس (میکروسرویس، Event Sourcing، CQRS) ترجیح دهید.
+- اثرات جانبی مهم (مانند اعطا/لغو رضایت یا تغییرات ادمین) را صریح و قابل‌ردیابی (Audit Log) ثبت کنید.
+- لحظه‌های زمانی ذخیره‌شده را همیشه با **UTC** ثبت کنید و برای تفسیر مرز روز و برنامه روتین‌ها، شناسه **IANA Timezone** کاربر را حفظ نمایید.
 
-## 7. Routine and time correctness rules
+---
 
-Routine and time correctness is a critical invariant:
+## ۶. قوانین بک‌اند (FastAPI / Python)
 
-- A user must have at most one active check-in per routine per **local calendar day**. The "day" is defined in the user's current IANA time zone at check-in time. Store each check-in with: the UTC instant, the user's IANA time zone at the time of check-in, and a denormalized `local_date` (`YYYY-MM-DD`) for uniqueness.
-- Check-in uniqueness is enforced by a **database unique constraint** on `(routine_id, local_date)`. Never rely on frontend checks or application-only validation.
-- Weekly/monthly routines are scheduled by **day-of-week and/or day-of-month in the user's IANA time zone**. Never assume UTC Monday is local Monday.
-- Streaks (consecutive completed days) are computed in the user's time zone. DST transitions must not break a streak: a 23-hour or 25-hour day still counts as one local day.
-- When a user changes their time zone, existing check-ins **retain their original local date and time zone**. New check-ins use the new time zone. Streak computation uses each check-in's stored `local_date`.
-- Reminders fire at the **user's local time** for the configured routine. Reminder scheduling must explicitly handle DST gaps and repeated local times; never silently guess.
-- Routine start and end dates are stored as **local dates in the user's time zone**, not UTC instants.
-- A routine must retain a snapshot of material terms at check-in time (routine name, target frequency, plan tier at the time) so later edits do not rewrite historical completion-rate computation.
-- Handle duplicate client retries with idempotency keys on check-in creation.
-- Never rely on the frontend to determine the user's local day; use the **stored** user time zone (updatable via a dedicated endpoint).
+- در تمام کدهای تولیدی از Python Type Hints استفاده کنید.
+- روترهای FastAPI را صرفاً محدود به نگرانی‌های HTTP (تجزیه ورودی، زمینه احراز هویت، نگاشت خروجی و کد وضعیت) نگه دارید.
+- موارد کاربردی (Use Cases) را در لایه سرویس و قوانین تغییرناپذیر را در لایه دامنه قرار دهید.
+- از اسکیماهای Pydantic v2 برای ورودی/خروجی استفاده کنید و هرگز مدل‌های ORM را مستقیماً به خروجی API ندهید.
+- از SQLAlchemy 2.x با نگاشت‌های تایپ‌شده و مرز تراکنش صریح استفاده کنید.
+- برای هر تغییر ساختار پایگاه‌داده از **Alembic** استفاده کنید؛ هرگز در تولید به `create_all()` متکی نشوید.
+- نشست‌های دیتابیس را در محدوده درخواست باز نگه دارید و به‌طور مطمئن ببندید.
+- در حالی که تراکنش دیتابیس یا قفل ردیف باز است، فراخوانی شبکه‌ای (Network Call) انجام ندهید.
+- از کدهای خطای پایدار و ساختار یکنواخت خطا استفاده کنید.
+- مالکیت، نقش و **رضایت** را در هر عملیات محافظت‌شده در سمت سرور اعتبارسنجی کنید.
+- برای فهرست‌های بدون کران از صفحه‌بندی (Pagination) و برای عملیات حساس به تکرار مانند ثبت تیک روزانه از **Idempotency-Key** استفاده کنید.
+- هرگز رمزهای عبور، توکن‌های دسترسی، یادداشت‌های خصوصی، پیام‌های منتور یا داده‌های شخصی غیرضروری را در لاگ‌ها ثبت نکنید.
 
-## 8. Frontend rules
+---
 
-- Use Vue 3 Composition API with TypeScript and `<script setup>`.
-- Keep pages, reusable components, composables, API clients, stores, and domain-specific view models separate.
-- Use Pinia for shared client state only where needed; do not mirror all server state globally.
-- Use a typed API client generated from or checked against the OpenAPI schema.
-- Centralize authentication handling, error mapping, and request correlation.
-- Validate forms for usability, but treat backend validation as authoritative.
-- Provide loading, empty, success, error, and retry states.
-- Ensure keyboard navigation, semantic HTML, visible focus, labels, and accessible error messages.
-- Do not put authorization decisions only in the UI. Mentor-viewing-user-data must be re-checked server-side on every request.
-- Avoid giant components and duplicated business logic.
+## ۷. قوانین صحت روتین‌ها و زمان (Routine & Time Correctness)
 
-## 9. API and compatibility
+- هر کاربر در هر روز تقویمی محلی مجاز به داشتن **حداکثر یک تیک فعال** به ازای هر روتین است. «امروز» بر اساس منطقه زمانی IANA ذخیره‌شده کاربر در لحظه تیک زدن تعیین می‌شود، نه زمان سرور.
+- هر تیک باید همراه با لحظه UTC ثبت، منطقه زمانی IANA آن لحظه و تاریخ محلی نرمال‌سازی‌شده `local_date` (`YYYY-MM-DD`) ذخیره شود.
+- یکتایی تیک روزانه باید توسط **قید یکتای پایگاه‌داده (`UNIQUE(routine_id, local_date)`)** تضمین شود؛ هرگز به چک‌های فرانت‌اند یا بررسی‌های غیرتراکنشی اکتفا نکنید.
+- روتین‌های هفتگی و ماهانه بر اساس روز هفته/ماه در منطقه زمانی IANA کاربر محاسبه می‌شوند (هرگز دوشنبه UTC را با دوشنبه محلی یکی ندانید).
+- زنجیره تداوم (Streak) در منطقه زمانی کاربر محاسبه می‌شود؛ روزهای تغییر ساعت تابستانی (۲۳ یا ۲۵ ساعته) همچنان یک روز محلی کامل هستند و نباید زنجیره را بشکنند.
+- هنگام تغییر منطقه زمانی توسط کاربر (`PUT /api/v1/auth/me/timezone`)، تیک‌های قبلی `local_date` و `timezone` اصلی خود را حفظ می‌کنند و تیک‌های جدید از منطقه جدید استفاده می‌کنند.
+- یادآورها در ساعت محلی کاربر اجرا می‌شوند و باید حالات شکاف یا تکرار ساعت در DST را به‌طور صریح مدیریت کنند.
+- تاریخ شروع و پایان روتین‌ها به‌صورت تاریخ محلی (`DATE`) نگهداری می‌شوند، نه لحظه UTC.
+- از کلاینت یا مرورگر برای تعیین «روز محلی معتبر کاربر» در ثبت تیک استفاده نکنید؛ همیشه مبنای سرور منطقه زمانی ذخیره‌شده کاربر است.
 
-- Prefix public APIs with `/api/v1`.
-- Use explicit request and response schemas.
-- Use consistent naming, status codes, pagination, filtering, and error structures.
-- Do not make breaking API changes without a documented migration/deprecation plan.
-- Keep OpenAPI accurate and review generated schema changes.
-- Use UTC ISO 8601 timestamps in API payloads; include the IANA time-zone identifier where local-day interpretation is required.
-- Expose a dedicated `PUT /api/v1/me/timezone` for changing the user's time zone.
+---
 
-## 10. Security and privacy baseline
+## ۸. قوانین فرانت‌اند (Vue 3 / TypeScript)
 
-- Apply least privilege and deny by default.
-- Enforce **RBAC** (`User`, `Mentor`, `Admin`) and **resource ownership** in backend use cases.
-- Enforce **consent-based mentor access**: a mentor can only read a user's routines, check-ins, and progress when an **active, non-revoked** consent record exists. Revoking consent blocks access on the very next request.
-- Enforce **plan limits server-side**: free-tier limits (e.g., active routine count, mentor access availability) are validated in the application service, never trusted from the client.
-- **Admin endpoints** must be gated by `admin` role and produce an **audit entry** for every mutation.
-- Hash passwords using a modern password-hashing algorithm such as Argon2id via a maintained library.
-- Use secure, HttpOnly, SameSite cookies for browser sessions where feasible; if using bearer tokens, define refresh, revocation, storage, and CSRF/XSS mitigations in an ADR.
-- Protect state-changing cookie-authenticated requests against CSRF.
-- Rate-limit login, password reset, public endpoints, and check-in creation.
-- Verify email addresses before enabling sensitive account actions.
-- Use short-lived, single-use password-reset tokens.
-- Validate uploads by type, size, and content; store outside the web root.
-- Keep secrets out of source control and frontend bundles.
-- Maintain **audit records for privileged actions**: role changes, consent grants/revocations, plan changes, and admin actions.
-- Define retention, export, and deletion processes for personal data.
-- Do not claim legal compliance (GDPR or otherwise) without a documented legal and operational review.
+- از Vue 3 Composition API به همراه TypeScript و `<script setup>` استفاده کنید.
+- صفحات (`views/`)، کامپوننت‌های مشترک (`components/`)، کلاینت API و منطق مشترک (`shared/`) و استورهای (`stores/`) را تفکیک‌شده نگه دارید.
+- از Pinia فقط برای وضعیت‌های اشتراکی موردنیاز استفاده کنید و از کپی کردن کورکورانه کل وضعیت سرور خودداری نمایید.
+- کلاینت API تایپ‌شده (`shared/api/client.ts`) را با قراردادهای OpenAPI همگام نگه دارید.
+- مدیریت احراز هویت، نگاشت خطاهای فارسی (`errors.ts`) و کنترل نشست را متمرکز نگه دارید.
+- اعتبارسنجی فرم‌ها در فرانت‌اند فقط برای بهبود تجربه کاربری است؛ مرجع نهایی اعتبارسنجی همیشه بک‌اند است.
+- برای تمامی صفحات وضعیت‌های **بارگذاری (Loading)، خالی (Empty)، موفقیت (Success)، خطا (Error) و تلاش مجدد (Retry)** را فراهم کنید.
+- دسترسی‌پذیری (ناوبری کیبورد، HTML معنایی، فوکوس واضح، برچسب‌های صریح `label` و پیام‌های `role="alert"` با هدف WCAG 2.2 AA) و چیدمان کامل RTL را رعایت نمایید.
+- هرگز تصمیم‌های امنیتی یا دسترسی منتور را فقط در UI محدود نکنید؛ تمامی مجوزها باید در هر درخواست سمت سرور بازبینی شوند.
 
-## 11. Database and migrations
+---
 
-- SQLite is the default local development database and may be used for fast unit/integration tests that do not depend on PostgreSQL-specific behavior.
-- PostgreSQL is the production database and the authoritative database for concurrency, locking, JSON behavior, and production migration validation.
-- Use SQLAlchemy 2.x and Alembic.
-- Keep migrations deterministic, reviewed, and reversible where practical.
-- Test migrations from the previous released schema against PostgreSQL.
-- Avoid SQLite-specific SQL in application logic.
-- Use portable types and constraints where possible; isolate PostgreSQL-specific features behind migrations/repositories and document them.
-- The check-in unique constraint `(routine_id, local_date)` is portable and must be enforced in both SQLite and PostgreSQL.
-- Never use SQLite in production.
+## ۹. استاندارد API و سازگاری
 
-## 12. External integrations and side effects
+- پیشوند تمامی اندپوینت‌های عمومی `/api/v1` باشد.
+- از اسکیماهای صریح درخواست و پاسخ استفاده کنید و مستندات OpenAPI را به‌روز نگه دارید.
+- از نام‌گذاری، کدهای وضعیت HTTP، صفحه‌بندی، فیلتر و ساختار خطای یکپارچه پیروی کنید.
+- تغییرات ناسازگار (Breaking Changes) بدون طرح مهاجرت و نسخه‌گذاری مستند ممنوع است.
+- زمان‌ها در Payloadهای API با قالب استاندارد UTC ISO 8601 ارسال شوند و در صورت نیاز به تفسیر روز محلی، شناسه IANA نیز همراه شود.
 
-- Email, push notification (Android via FCM), and payment providers must be behind adapter interfaces.
-- Use an outbox pattern for reliable delivery of notifications and reminders when required.
-- Do not send an email, push notification, or call a payment API before the database transaction commits.
-- Make webhook handlers (e.g., payment provider) authenticated, idempotent, and replay-safe.
-- Store external event IDs and synchronization status.
-- Retry transient failures with bounded exponential backoff; route exhausted failures to a reviewable failure state.
-- For MVP (no Redis), use `FastAPI BackgroundTasks` for notification dispatch. When scale demands a durable queue, introduce one behind an approved ADR.
+---
 
-## 13. Observability and operations
+## ۱۰. خط مبنای امنیت و حریم خصوصی (Security & Privacy Baseline)
 
-- Use structured logs with request/correlation IDs and (where known) `user_id` and `role`.
-- Expose health and readiness endpoints without leaking internals.
-- Record metrics for API latency, error rates, check-in conflicts, reminder failures, and integration failures.
-- Maintain a **separate audit log** for role changes, consent grants/revocations, plan changes, and admin actions.
-- Use traces where the deployment complexity justifies them.
-- Provide database backups, restore tests, migration procedures, and an incident runbook before production launch.
-- Define retention and redaction for logs.
-- Do not add monitoring infrastructure without a concrete operational requirement.
+- اصل **حداقل دسترسی (Least Privilege)** و **رد پیش‌فرض (Deny by Default)** را اعمال کنید.
+- **RBAC** (`user`, `mentor`, `admin`) و **مالکیت منبع** را در لایه سرویس بک‌اند اعمال نمایید.
+- **دسترسی مبتنی بر رضایت منتور:** منتور فقط در صورت وجود رکورد فعال و لغونشده در `mentor_grants` مجاز به خواندن داده‌های کاربر است. لغو رضایت باید از **همان درخواست بعدی** دسترسی را مسدود کند.
+- **اعمال محدودیت پلن در سرور:** سقف روتین‌های فعال و مجوز دسترسی به منتور (`free`/`pro`) همیشه در سرویس‌های بک‌اند بررسی شود و هرگز به کلاینت اعتماد نگردد.
+- **اندپوینت‌های ادمین:** هر اندپوینت مدیریتی باید به نقش `admin` محدود باشد و برای هر تغییر (Mutation) یا مشاهده گفتگوی خصوصی، رکورد `audit` ثبت کند.
+- رمزهای عبور با الگوریتم مدرن **Argon2id** هش شوند.
+- برای نشست مرورگر از کوکی‌های `HttpOnly` و `SameSite` (به همراه محافظت CSRF در درخواست‌های تغییردهنده) و برای موبایل از توکن Bearer با چرخش Refresh Token (هش SHA-256 در دیتابیس) استفاده شود.
+- نرخ‌محدودسازی (Rate Limiting) روی ورود، بازیابی رمز، اندپوینت‌های عمومی و ثبت تیک اعمال شود.
+- توکن‌های بازنشانی رمز باید کوتاه‌عمر و یک‌بارمصرف باشند.
+- اسرار، کلیدهای امضای JWT و اطلاعات اتصال دیتابیس را هرگز در کد یا باندل فرانت‌اند قرار ندهید.
+- برای عملیات حساس (تغییر نقش، اعطا/لغو رضایت، تغییر پلن، اقدامات ادمین) **Audit Log** مستقل نگهداری کنید و پیش از ادعای انطباق قانونی (مانند GDPR) بازبینی حقوقی و رویه‌های حذف/خروجی داده را مستند نمایید.
 
-## 14. Code quality
+---
 
-- Follow the repository's formatter, linter, and type-checker configuration.
-- Prefer clear names and small functions with one responsibility.
-- Avoid broad exception catches; translate known exceptions at boundaries.
-- Never suppress a failing test or weaken an assertion just to obtain a green build.
-- Do not add dependencies without explaining why, checking maintenance/security posture, and updating the relevant ADR when material.
-- Remove dead code and unused dependencies introduced by your change.
-- Do not add TODO comments as a substitute for completing required work. If deferred, create a tracked task.
+## ۱۱. پایگاه داده و مهاجرت‌ها (SQLite & PostgreSQL)
 
-## 15. Required workflow for every task
+- **SQLite** پایگاه‌داده پیش‌فرض توسعه محلی و تست‌های سریع است، اما **هرگز نباید در محیط تولید استفاده شود**.
+- **PostgreSQL** پایگاه‌داده اصلی محیط تولید و مرجع نهایی برای تست هم‌زمانی، قفل‌گذاری، انواع داده و اعتبارسنجی مهاجرت‌هاست.
+- از SQL اختصاصی SQLite در منطق برنامه خودداری کنید و انواع قابل حمل (`SQLAlchemy 2.x`) به‌کار ببرید.
+- تمامی اسکریپت‌های Alembic باید قطعی (Deterministic)، بازبینی‌شده و تا جای ممکن برگشت‌پذیر (`downgrade`) باشند و پیش از ادغام روی PostgreSQL آزموده شوند.
+- قید یکتای `(routine_id, local_date)` باید هم در SQLite و هم در PostgreSQL اعمال شود.
 
-Before editing:
-- Inspect repository structure, relevant modules, tests, and docs.
-- Read linked SPEC, PLAN, and ADRs.
-- Confirm the task is approved and not blocked.
-- State assumptions and likely files to change in your work plan.
+---
 
-During work:
-- Follow TDD.
-- Keep changes scoped.
-- Update tests, API schemas, migrations, docs, and examples together.
-- Never fabricate command output or claim tests ran if they did not.
+## ۱۲. یکپارچه‌سازی‌های خارجی و کارهای پس‌زمینه
 
-Before completion:
-- Run formatter and linter.
-- Run type checks.
-- Run focused tests, then the relevant full suite.
-- Run PostgreSQL integration/time-zone tests when the feature touches persistence, scheduling, or check-ins.
-- Review migration upgrade and rollback behavior.
-- Check authorization, consent, and privacy implications.
-- Update `Task-List.md`, feature `PLAN.md`, and relevant docs.
-- Report exactly what changed, commands actually run, results, known limitations, and follow-up tasks.
+- سرویس‌های ایمیل، پوش‌نوتیفیکیشن (FCM اندروید) و درگاه پرداخت باید پشت Interface / Adapter ایزوله باشند.
+- پیش از `commit` تراکنش پایگاه‌داده، هیچ ایمیل، نوتیفیکیشن یا فراخوانی درگاه پرداختی ارسال نکنید (در صورت نیاز از الگوی Outbox استفاده شود).
+- کنترل‌کننده‌های Webhook (مانند پرداخت) باید احرازهویت‌شده، تکرارپذیر (Idempotent) و مقاوم در برابر Replay باشند.
+- برای نسخه اولیه (بدون Redis، مطابق ADR-0010 و ADR-0011)، ارسال اعلان‌ها با `FastAPI BackgroundTasks` انجام می‌شود.
 
-## 16. Definition of Ready (DoR)
+---
 
-A feature is Ready only when:
-- It has a Task-List entry and unique `F-###` ID.
-- `SPEC.md` and `PLAN.md` exist and are reviewed.
-- User journey and acceptance criteria are testable.
-- Dependencies and non-goals are explicit.
-- Data/API/security/consent/plan-limit implications are identified.
-- Required ADRs exist or the plan records why none is required.
-- Test strategy is defined, including PostgreSQL and time-zone tests when relevant.
+## ۱۳. مشاهده‌پذیری و عملیات (Observability & Operations)
 
-## 17. Definition of Done (DoD)
+- از لاگ ساختاریافته همراه با `request_id` و (در صورت احراز هویت) `user_id` و `role` استفاده کنید.
+- اندپوینت سلامت (`/api/v1/healthz`) را بدون افشای جزئیات حساس داخلی ارائه دهید.
+- معیارهای تاخیر API، نرخ خطا، تداخل‌های تیک روزانه و خطای یادآورها را ثبت کنید و پیش از راه‌اندازی تولید، رویه بکاپ، بازیابی و Runbook رخدادها را آماده نمایید.
 
-A feature is Done only when:
-- All acceptance criteria pass.
-- TDD evidence exists in the test suite.
-- Relevant unit, integration, and E2E tests pass.
-- PostgreSQL-specific and time-zone tests pass where applicable.
-- Authorization, consent, plan-limit, validation, error, and edge cases are covered.
-- Migrations and rollback notes are complete.
-- API documentation and user-facing behavior are updated.
-- Logs/metrics/audit entries are adequate for operations.
-- No known critical security or data-integrity defect remains.
-- `Task-List.md` and `PLAN.md` are updated.
-- The agent provides an honest completion report.
+---
 
-## 18. Agent communication protocol
+## ۱۴. کیفیت کد (Code Quality)
 
-For each task, report:
-1. Task ID and linked specification.
-2. Understanding of expected behavior.
-3. Assumptions and unresolved questions.
-4. Planned files/modules and tests.
-5. Implementation summary.
-6. Tests and commands actually executed with results.
-7. Migration/operational impact.
-8. Remaining risks or follow-up tasks.
+- از تنظیمات Formatter، Linter (`eslint` / `ruff`) و Type-Checker (`vue-tsc` / `mypy`) مخزن پیروی کنید.
+- توابع کوتاه، با نام‌گذاری شفاف و تک‌مسئولیتی بنویسید و از `except Exception` کلی بدون ترجمه خطا پرهیز کنید.
+- هرگز یک تست شکست‌خورده را خاموش نکنید یا Assertion آن را برای سبز شدن بیلد تضعیف نکنید.
+- بدون بررسی وضعیت نگهداری/امنیت و به‌روزرسانی ADR مرتبط، وابستگی جدیدی به پروژه اضافه نکنید.
+- کدهای مرده را پاک کنید و از گذاشتن `TODO` به جای تکمیل کار الزامی پرهیز نمایید.
 
-If asked to implement a feature without its SPEC/PLAN, stop at the intake gate and create or request approval for those documents. Do not bypass this rule because the requested change appears small.
+---
+
+## ۱۵. گردش کار الزامی برای هر تسک (Required Workflow)
+
+**پیش از ویرایش:**
+- ساختار مخزن، ماژول‌های مرتبط، تست‌ها و مستندات (`SPEC.md`، `PLAN.md`، `ADR`) را بخوانید.
+- تایید و نبود مانع برای تسک را بررسی کنید و فرضیات و فایل‌های هدف را در برنامه کاری اعلام نمایید.
+
+**حین انجام کار:**
+- از چرخه TDD پیروی کنید و تغییرات را محدود به محدوده تاییدشده نگه دارید.
+- تست‌ها، اسکیماهای API، اسکریپت‌های Alembic و مستندات را هم‌زمان به‌روز کنید.
+- هرگز خروجی دستور جعلی گزارش ندهید یا ادعای اجرای تستی که اجرا نشده است را نکنید.
+
+**پیش از تکمیل:**
+- Formatter، Linter و Type-Check را اجرا کنید.
+- تست‌های متمرکز و سپس مجموعه کامل تست‌ها (و در صورت تغییر لایه داده/زمان، تست‌های PostgreSQL و منطقه زمانی) را اجرا کنید.
+- رفتار ارتقا و بازگشت Migration، مجوزها، رضایت و حریم خصوصی را کنترل کنید.
+- فایل‌های `Task-List.md`، `PLAN.md` و مستندات مرتبط را به‌روزرسانی نمایید.
+
+---
+
+## ۱۶. تعریف آماده بودن (Definition of Ready — DoR)
+
+یک ویژگی تنها زمانی برای پیاده‌سازی آماده است که:
+- در `Task-List.md` با شناسه `F-###` ثبت شده باشد.
+- فایل‌های `SPEC.md` و `PLAN.md` آن نوشته و بازبینی شده باشند.
+- سفر کاربر و معیارهای پذیرش آن قابل آزمون باشند.
+- وابستگی‌ها، Non-goals، آثار داده/API/امنیت/رضایت/محدودیت پلن و نیاز به ADR مشخص شده باشند.
+- استراتژی تست (شامل تست‌های PostgreSQL و منطقه زمانی در موارد مرتبط) تعریف شده باشد.
+
+---
+
+## ۱۷. تعریف تکمیل شدن (Definition of Done — DoD)
+
+یک ویژگی تنها زمانی تکمیل‌شده تلقی می‌شود که:
+- تمام معیارهای پذیرش پاس شده و شواهد TDD در مجموعه تست وجود داشته باشد.
+- تست‌های واحد، یکپارچه، امنیتی، E2E و (در موارد مرتبط) تست‌های PostgreSQL و منطقه زمانی پاس شده باشند.
+- حالات خطا، اعتبارسنجی، کنترل دسترسی، رضایت و محدودیت پلن پوشش داده شده باشند.
+- Migrationها و یادداشت‌های Rollback کامل بوده و مستندات API و رفتار کاربری به‌روز شده باشند.
+- هیچ نقص بحرانی امنیتی یا یکپارچگی داده باقی نمانده باشد و `Task-List.md` و `PLAN.md` به‌روز شده باشند.
+
+---
+
+## ۱۸. پروتکل گزارش‌دهی عامل هوش مصنوعی (Agent Communication Protocol)
+
+عامل موظف است در گزارش هر تسک موارد زیر را به‌صورت شفاف ارائه کند:
+1. شناسه تسک (`F-###`) و لینک مشخصات مرتبط.
+2. درک از رفتار مورد انتظار.
+3. فرضیات و ابهامات باقی‌مانده.
+4. فایل‌ها، ماژول‌ها و تست‌های برنامه‌ریزی‌شده.
+5. خلاصه پیاده‌سازی انجام‌شده.
+6. دستورات و تست‌های **واقعاً اجراشده** همراه با نتیجه واقعی آن‌ها.
+7. اثر مهاجرت دیتابیس و نکات عملیاتی.
+8. ریسک‌های باقی‌مانده یا تسک‌های پیگیری بعدی.
+
+> **قانون توقف:** اگر از شما خواسته شد ویژگی جدیدی را بدون داشتن `SPEC.md` و `PLAN.md` پیاده‌سازی کنید، در دروازه ورود متوقف شوید و ابتدا اسناد را تهیه و تایید بگیرید؛ هرگز این قانون را به بهانه کوچک بودن تغییر دور نزنید.

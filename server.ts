@@ -8,7 +8,23 @@ import jwt from 'jsonwebtoken';
 // ---------------------------------------------------------------------------
 // Configuration
 // ---------------------------------------------------------------------------
-const PORT = Number(process.env.PORT) || 3000;
+function resolvePort(): number {
+  const portArgIdx = process.argv.indexOf('--port');
+  if (portArgIdx !== -1 && process.argv[portArgIdx + 1]) {
+    const parsed = Number(process.argv[portArgIdx + 1]);
+    if (Number.isFinite(parsed) && parsed > 0) return parsed;
+  }
+  const envPort = Number(process.env.PORT);
+  const nginxPort = Number(process.env.NGINX_PORT);
+  if (Number.isFinite(envPort) && envPort > 0 && envPort !== nginxPort) {
+    return envPort;
+  }
+  const defaultPort = Number(process.env.DEFAULT_APP_PORT);
+  if (Number.isFinite(defaultPort) && defaultPort > 0) return defaultPort;
+  return 3000;
+}
+
+const PORT = resolvePort();
 const JWT_SECRET = process.env.JWT_SECRET || 'routine-yar-dev-secret-change-me';
 const ACCESS_TOKEN_TTL_MINUTES = Number(process.env.ACCESS_TOKEN_TTL_MINUTES) || 60;
 const REFRESH_TOKEN_TTL_DAYS = Number(process.env.REFRESH_TOKEN_TTL_DAYS) || 14;
@@ -2622,6 +2638,9 @@ app.use((err: unknown, req: Request, res: Response, _next: NextFunction) => {
 // ---------------------------------------------------------------------------
 async function start(): Promise<void> {
   seedInitialData();
+  app.set('trust proxy', 1);
+
+  let vite: { middlewares: express.RequestHandler; close: () => Promise<void> } | null = null;
 
   if (process.env.NODE_ENV === 'production') {
     const distDir = path.resolve('frontend/dist');
@@ -2631,18 +2650,34 @@ async function start(): Promise<void> {
     });
   } else {
     const { createServer: createViteServer } = await import('vite');
-    const vite = await createViteServer({
+    vite = await createViteServer({
       configFile: path.resolve('frontend/vite.config.ts'),
       server: {
         middlewareMode: true,
+        allowedHosts: true,
         hmr: false,
+        ws: false,
       },
     });
     app.use(vite.middlewares);
   }
 
-  app.listen(PORT, '0.0.0.0', () => {
+  const server = app.listen(PORT, '0.0.0.0', () => {
     console.log(`Routine Yar listening on http://0.0.0.0:${PORT}`);
+  });
+
+  const shutdown = async () => {
+    server.close();
+    if (vite) {
+      await vite.close().catch(() => {});
+    }
+    process.exit(0);
+  };
+  process.on('SIGTERM', () => {
+    void shutdown();
+  });
+  process.on('SIGINT', () => {
+    void shutdown();
   });
 }
 
